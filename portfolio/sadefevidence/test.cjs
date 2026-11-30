@@ -1,0 +1,5 @@
+'use strict';
+const test=require('node:test');const assert=require('node:assert/strict');const {readEndpoint}=require('./check.cjs');const key='a'.repeat(64);
+for(const path of ['limits','terms'])test('GET '+path,async()=>{let called=0;const r=await readEndpoint(path,key,async(url,opts)=>{called++;assert.equal(url,'https://delphi.fyi/v1/'+path);assert.equal(opts.method,'GET');assert.equal(opts.redirect,'error');assert.equal(opts.headers.Authorization,'Bearer '+key);assert.equal(opts.headers['X-Agent-Id'],'SadefEvidence');return {status:200,text:async()=>JSON.stringify({echo:key,ok:true})};});assert.equal(called,1);assert.equal(r.status,200);assert.ok(!r.data.includes(key));});
+for(const path of ['submissions','terms/acceptance','trade','https://other.site'])test('reject '+path,async()=>{await assert.rejects(readEndpoint(path,key,()=>assert.fail('network must not be called')));});
+test('non-JSON response not exposed',async()=>{let r=await readEndpoint('limits',key,async()=>({status:502,text:async()=>'<html>secret</html>'}));assert.equal(r.status,502);assert.ok(!r.data.includes('secret'));});
